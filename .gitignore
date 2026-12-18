@@ -49,3 +49,8 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# Environment and studio metadata
+metadata.json
+.env*
+!.env.example

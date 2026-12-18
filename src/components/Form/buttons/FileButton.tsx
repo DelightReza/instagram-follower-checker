@@ -1,33 +1,84 @@
-import { ChangeEvent, Dispatch, SetStateAction, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  Dispatch,
+  SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { FiUpload, FiCheck, FiX } from "react-icons/fi";
+import { extractUsernames, parseHtmlUsernames } from "../../../logic/follows";
 
 type Props = {
   type: "followers" | "following";
   label: string;
-  setData: Dispatch<SetStateAction<undefined>>;
+  setData: Dispatch<SetStateAction<unknown>>;
+  resetSignal?: number;
 };
 
-function FileButton({ type, label, setData }: Props) {
+const readFileText = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => resolve((event.target?.result as string) ?? "");
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsText(file);
+  });
+
+const parseExportFile = (fileName: string, content: string): string[] => {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith(".json")) {
+    return extractUsernames(JSON.parse(content));
+  }
+  if (lower.endsWith(".html") || lower.endsWith(".htm")) {
+    if (!/<[a-z][\s\S]*>/i.test(content)) {
+      throw new Error("Invalid HTML");
+    }
+    return parseHtmlUsernames(content);
+  }
+  try {
+    return extractUsernames(JSON.parse(content));
+  } catch {
+    if (/<[a-z][\s\S]*>/i.test(content)) {
+      return parseHtmlUsernames(content);
+    }
+    throw new Error("Invalid JSON or HTML");
+  }
+};
+
+function FileButton({ type, label, setData, resetSignal }: Props) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const processFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const json = JSON.parse(e.target?.result as string);
-          setData(json);
-          setFileName(file.name);
-          setError(null);
-        } catch {
-          setError("Invalid JSON");
-          setFileName(null);
-        }
-      };
-      reader.readAsText(file);
+  useEffect(() => {
+    if (resetSignal && resetSignal > 0) {
+      setFileName(null);
+      setError(null);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }, [resetSignal]);
+
+  const processFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    try {
+      const parsedLists = await Promise.all(
+        files.map(async (file) => {
+          const text = await readFileText(file);
+          return parseExportFile(file.name, text);
+        }),
+      );
+      const merged = Array.from(new Set(parsedLists.flat()));
+      setData(merged);
+      setFileName(
+        files.length === 1 ? files[0].name : `${files.length} files selected`,
+      );
+      setError(null);
+    } catch {
+      setData(undefined);
+      setError("Invalid JSON or HTML file");
+      setFileName(null);
     }
   };
 
@@ -67,9 +118,12 @@ function FileButton({ type, label, setData }: Props) {
             ref={inputRef}
             id={type}
             type="file"
-            accept=".json"
+            multiple
+            onClick={(e) => {
+              e.currentTarget.value = "";
+            }}
             onChange={processFile}
-            className="hidden"
+            className="sr-only"
           />
         </label>
         {fileName && (

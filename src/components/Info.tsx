@@ -42,7 +42,8 @@ function Info() {
               Some of your information &rarr; Followers and following
             </span>
             , format{" "}
-            <span className="font-mono text-xs text-neutral-200">JSON</span>,
+            <span className="font-mono text-xs text-neutral-200">JSON</span> or{" "}
+            <span className="font-mono text-xs text-neutral-200">HTML</span>,
             date range{" "}
             <span className="text-neutral-200">All time</span>, download to
             device.
@@ -62,15 +63,16 @@ function Info() {
             4
           </span>
           <span>
-            Upload the two JSON files above — typically named{" "}
+            Upload the follower and following files above — typically{" "}
             <span className="font-mono text-xs text-neutral-200">
-              followers_1.json
+              followers_1.html
             </span>{" "}
-            and{" "}
+            /{" "}
             <span className="font-mono text-xs text-neutral-200">
-              following_1.json
-            </span>
-            .
+              following.html
+            </span>{" "}
+            (or{" "}
+            <span className="font-mono text-xs text-neutral-200">.json</span>).
           </span>
         </li>
       </ol>
