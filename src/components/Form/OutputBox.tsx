@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { FiCheck, FiCopy } from "react-icons/fi";
+import { FiCheck, FiCopy, FiX } from "react-icons/fi";
 
 type Props = {
   data?: string[];
+  onRemove?: (index: number) => void;
 };
 
 const copyText = async (text: string) => {
@@ -21,7 +22,7 @@ const copyText = async (text: string) => {
   document.body.removeChild(textarea);
 };
 
-function OutputBox({ data }: Props) {
+function OutputBox({ data, onRemove }: Props) {
   const hasResults = data && data.length > 0;
   const [copiedUsername, setCopiedUsername] = useState<string | null>(null);
   const timeoutRef = useRef<number | null>(null);
@@ -57,7 +58,7 @@ function OutputBox({ data }: Props) {
             const isCopied = copiedUsername === username;
             return (
               <li
-                key={i}
+                key={`${username}-${i}`}
                 className="flex items-center transition-colors duration-150 hover:bg-neutral-800"
               >
                 <a
@@ -68,19 +69,32 @@ function OutputBox({ data }: Props) {
                 >
                   @{username}
                 </a>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy(username)}
-                  aria-label={`Copy ${username}`}
-                  title={isCopied ? "Copied" : "Copy username"}
-                  className={`mr-2 rounded p-1 text-xs transition-colors ${
-                    isCopied
-                      ? "text-violet-400"
-                      : "text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
-                  }`}
-                >
-                  {isCopied ? <FiCheck /> : <FiCopy />}
-                </button>
+                <div className="mr-2 flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(username)}
+                    aria-label={`Copy ${username}`}
+                    title={isCopied ? "Copied" : "Copy username"}
+                    className={`rounded p-1 text-xs transition-colors ${
+                      isCopied
+                        ? "text-violet-400"
+                        : "text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
+                    }`}
+                  >
+                    {isCopied ? <FiCheck /> : <FiCopy />}
+                  </button>
+                  {onRemove && (
+                    <button
+                      type="button"
+                      onClick={() => onRemove(i)}
+                      aria-label={`Remove ${username}`}
+                      title="Remove from list"
+                      className="rounded p-1 text-xs text-neutral-500 transition-colors hover:bg-neutral-700 hover:text-red-400"
+                    >
+                      <FiX />
+                    </button>
+                  )}
+                </div>
               </li>
             );
           })}

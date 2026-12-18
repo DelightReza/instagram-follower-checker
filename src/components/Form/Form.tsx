@@ -68,6 +68,19 @@ function Form() {
     }
   };
 
+  const removeAccount = (index: number) => {
+    setDiff((prev) => {
+      if (!prev) return prev;
+      const next = prev.filter((_, i) => i !== index);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
   const download = () => {
     if (diff) {
       const data = new Blob([diff.join("\n")], { type: "text/plain" });
@@ -115,7 +128,7 @@ function Form() {
         )}
       </div>
       {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
-      <OutputBox data={diff} />
+      <OutputBox data={diff} onRemove={removeAccount} />
       {diff !== undefined && (
         <p className="mt-3 text-sm text-neutral-500">
           {diff.length === 0
